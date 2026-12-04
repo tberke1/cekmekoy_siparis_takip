@@ -1,0 +1,6 @@
+target/
+local_data.json
+.git/
+.agents/
+skills-lock.json
+*.xlsx

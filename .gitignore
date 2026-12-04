@@ -1,0 +1,8 @@
+/target
+.vercel
+.env
+.env.local
+local_data.json
+*.xlsx
+
+.vercel
