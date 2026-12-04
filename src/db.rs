@@ -104,8 +104,13 @@ impl Store {
             });
 
         if let Some(url) = db_url {
-            let opts = PgConnectOptions::from_str(&url)
-                .map_err(|e| AppError::Internal(format!("Geçersiz veritabanı adresi: {e}")))?;
+            let clean_url = url
+                .replace("channel_binding=require&", "")
+                .replace("&channel_binding=require", "")
+                .replace("?channel_binding=require", "");
+            let opts = PgConnectOptions::from_str(&clean_url)
+                .map_err(|e| AppError::Internal(format!("Geçersiz veritabanı adresi: {e}")))?
+                .statement_cache_capacity(0);
             let pool = PgPoolOptions::new()
                 .max_connections(5)
                 .connect_with(opts)
