@@ -806,19 +806,6 @@
     let D = [], selName = '', qty = 1, odeme = 'Ödenmedi', hoca = false, auto = false, flt = '', busy = false;
     let editId = null, editHoca = false, editOdeme = 'Ödenmedi';
 
-    function loadCachedNames() {
-      try {
-        const sn = JSON.parse(localStorage.getItem('siparis_names_v1') || '{}');
-        const hn = JSON.parse(localStorage.getItem('siparis_hoca_v1') || '[]');
-        return { sn, hn };
-      } catch { return { sn: {}, hn: [] }; }
-    }
-    function saveCachedNames() {
-      try {
-        localStorage.setItem('siparis_names_v1', JSON.stringify(S.names || {}));
-        localStorage.setItem('siparis_hoca_v1', JSON.stringify(S.hocaNames || []));
-      } catch {}
-    }
     function syncDatalist(isHoca) {
       if (isHoca) {
         $('names').innerHTML = (S.hocaNames || [])
@@ -879,11 +866,6 @@
       if (!$('date').value) $('date').value = iso(new Date());
       try {
         S = await api('/api/state?date=' + encodeURIComponent($('date').value));
-        const cached = loadCachedNames();
-        S.names = { ...cached.sn, ...(S.names || {}) };
-        const hSet = new Set([...(cached.hn || []), ...(S.hocaNames || [])]);
-        S.hocaNames = Array.from(hSet).sort();
-        saveCachedNames();
         $('err').style.display = 'none';
         render();
       } catch (e) {
@@ -1084,7 +1066,6 @@
       else if (payload.ad && !(S.hocaNames || []).includes(payload.ad)) {
         S.hocaNames = [...(S.hocaNames || []), payload.ad].sort();
       }
-      saveCachedNames();
 
       $('no').value = '';
       $('ad').value = '';
@@ -1223,7 +1204,6 @@
         if (idx >= 0 && res && res.order) S.orders[idx] = res.order;
         if (no > 0) S.names[String(no)] = ad;
         else if (!(S.hocaNames || []).includes(ad)) S.hocaNames = [...(S.hocaNames || []), ad].sort();
-        saveCachedNames();
         $('emSave').disabled = false;
         closeEditModal();
         toast('Sipariş güncellendi');
