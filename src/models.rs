@@ -61,6 +61,8 @@ pub struct StateResponse {
     pub menu: Vec<MenuStateItem>,
     pub orders: Vec<Order>,
     pub names: HashMap<String, String>,
+    #[serde(rename = "hocaNames")]
+    pub hoca_names: Vec<String>,
     #[serde(rename = "menuDates")]
     pub menu_dates: Vec<String>,
     #[serde(rename = "recentItems")]
@@ -101,6 +103,14 @@ pub struct AddOrderRequest {
     pub no: i32,
     pub ad: String,
     pub urun: String,
+    pub adet: i32,
+    pub odeme: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct UpdateOrderRequest {
+    pub no: i32,
+    pub ad: String,
     pub adet: i32,
     pub odeme: String,
 }

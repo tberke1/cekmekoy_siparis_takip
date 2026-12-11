@@ -1,6 +1,6 @@
 use crate::models::{
     now_hhmm, AddOrderRequest, BulkMenuEntry, MenuItem, MenuStateItem, Order, RecentMenuTemplate,
-    StateResponse, MAX_NO,
+    StateResponse, UpdateOrderRequest, MAX_NO,
 };
 use serde::{Deserialize, Serialize};
 use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
@@ -292,6 +292,18 @@ impl Store {
                     names.insert(no.to_string(), ad.trim().to_string());
                 }
 
+                let hoca_rows = sqlx::query(
+                    "SELECT DISTINCT ad FROM orders WHERE no = 0 ORDER BY ad ASC",
+                )
+                .fetch_all(pool)
+                .await
+                .map_err(|e| AppError::Internal(e.to_string()))?;
+                let hoca_names: Vec<String> = hoca_rows
+                    .into_iter()
+                    .map(|r| r.get::<String, _>("ad").trim().to_string())
+                    .filter(|s| !s.is_empty())
+                    .collect();
+
                 let date_rows = sqlx::query(
                     "SELECT DISTINCT date FROM menu_items ORDER BY date DESC LIMIT 5",
                 )
@@ -324,6 +336,7 @@ impl Store {
                     menu,
                     orders,
                     names,
+                    hoca_names,
                     menu_dates,
                     recent_items,
                     db_mode: self.db_mode().to_string(),
@@ -361,11 +374,16 @@ impl Store {
                     .collect();
 
                 let mut names = HashMap::new();
+                let mut hoca_set = BTreeSet::new();
                 for o in &guard.orders {
+                    let trimmed = o.ad.trim().to_string();
                     if o.no > 0 {
-                        names.insert(o.no.to_string(), o.ad.trim().to_string());
+                        names.insert(o.no.to_string(), trimmed);
+                    } else if !trimmed.is_empty() {
+                        hoca_set.insert(trimmed);
                     }
                 }
+                let hoca_names: Vec<String> = hoca_set.into_iter().collect();
 
                 let dates_set: BTreeSet<String> =
                     guard.menu_items.iter().map(|m| m.date.clone()).collect();
@@ -390,6 +408,7 @@ impl Store {
                     menu,
                     orders,
                     names,
+                    hoca_names,
                     menu_dates,
                     recent_items,
                     db_mode: self.db_mode().to_string(),
@@ -818,6 +837,156 @@ impl Store {
                 let mut guard = lock.write().await;
                 guard.orders.retain(|o| o.id != id);
                 Self::persist_local(path, &guard)
+            }
+        }
+    }
+
+    pub async fn update_order(&self, id: &str, req: &UpdateOrderRequest) -> Result<Order, AppError> {
+        let ad = req.ad.trim().to_string();
+        if !(0..=MAX_NO).contains(&req.no) {
+            return Err(AppError::BadRequest(format!(
+                "Numara 0-{MAX_NO} arasında olmalı (0 = hoca)."
+            )));
+        }
+        if ad.is_empty() {
+            return Err(AppError::BadRequest("Ad girin.".into()));
+        }
+        if req.no == 0 && ad.split_whitespace().count() < 2 {
+            return Err(AppError::BadRequest(
+                "Hocalar için ad ve soyad girilmesi zorunlu.".into(),
+            ));
+        }
+        if req.adet <= 0 {
+            return Err(AppError::BadRequest("Adet en az 1 olmalı.".into()));
+        }
+        let odeme = normalize_odeme(&req.odeme);
+
+        match self {
+            Store::Postgres(pool) => {
+                let mut tx = pool
+                    .begin()
+                    .await
+                    .map_err(|e| AppError::Internal(e.to_string()))?;
+
+                let existing = sqlx::query(
+                    "SELECT date, time, urun, adet, fiyat FROM orders WHERE id = $1 FOR UPDATE",
+                )
+                .bind(id)
+                .fetch_optional(&mut *tx)
+                .await
+                .map_err(|e| AppError::Internal(e.to_string()))?
+                .ok_or_else(|| AppError::NotFound("Sipariş bulunamadı.".into()))?;
+
+                let date: String = existing.get("date");
+                let time: String = existing.get("time");
+                let urun: String = existing.get("urun");
+                let old_adet: i32 = existing.get("adet");
+                let fiyat: f64 = existing.get("fiyat");
+
+                if req.adet > old_adet {
+                    let menu_row = sqlx::query(
+                        "SELECT max_stok FROM menu_items WHERE date = $1 AND urun = $2 FOR UPDATE",
+                    )
+                    .bind(&date)
+                    .bind(&urun)
+                    .fetch_optional(&mut *tx)
+                    .await
+                    .map_err(|e| AppError::Internal(e.to_string()))?;
+
+                    if let Some(mr) = menu_row {
+                        let max_stok: i32 = mr.get("max_stok");
+                        let sold: i64 = sqlx::query_scalar(
+                            "SELECT COALESCE(SUM(adet), 0)::BIGINT FROM orders WHERE date = $1 AND urun = $2",
+                        )
+                        .bind(&date)
+                        .bind(&urun)
+                        .fetch_one(&mut *tx)
+                        .await
+                        .map_err(|e| AppError::Internal(e.to_string()))?;
+                        let delta = req.adet - old_adet;
+                        if (sold as i32) + delta > max_stok {
+                            return Err(AppError::BadRequest(format!(
+                                "Stok yetersiz. Kalan: {}",
+                                max_stok - (sold as i32)
+                            )));
+                        }
+                    }
+                }
+
+                let toplam = (req.adet as f64) * fiyat;
+                sqlx::query(
+                    "UPDATE orders SET no = $1, ad = $2, adet = $3, toplam = $4, odeme = $5 WHERE id = $6",
+                )
+                .bind(req.no)
+                .bind(&ad)
+                .bind(req.adet)
+                .bind(toplam)
+                .bind(&odeme)
+                .bind(id)
+                .execute(&mut *tx)
+                .await
+                .map_err(|e| AppError::Internal(e.to_string()))?;
+
+                tx.commit()
+                    .await
+                    .map_err(|e| AppError::Internal(e.to_string()))?;
+
+                Ok(Order {
+                    id: id.to_string(),
+                    date,
+                    time,
+                    no: req.no,
+                    ad,
+                    urun,
+                    adet: req.adet,
+                    fiyat,
+                    toplam,
+                    odeme,
+                })
+            }
+            Store::Local(lock, path) => {
+                let mut guard = lock.write().await;
+                let idx = guard
+                    .orders
+                    .iter()
+                    .position(|o| o.id == id)
+                    .ok_or_else(|| AppError::NotFound("Sipariş bulunamadı.".into()))?;
+                let date = guard.orders[idx].date.clone();
+                let urun = guard.orders[idx].urun.clone();
+                let old_adet = guard.orders[idx].adet;
+                let fiyat = guard.orders[idx].fiyat;
+
+                if req.adet > old_adet {
+                    if let Some(m) = guard
+                        .menu_items
+                        .iter()
+                        .find(|m| m.date == date && m.urun == urun)
+                    {
+                        let sold: i32 = guard
+                            .orders
+                            .iter()
+                            .filter(|o| o.date == date && o.urun == urun)
+                            .map(|o| o.adet)
+                            .sum();
+                        let delta = req.adet - old_adet;
+                        if sold + delta > m.max {
+                            return Err(AppError::BadRequest(format!(
+                                "Stok yetersiz. Kalan: {}",
+                                m.max - sold
+                            )));
+                        }
+                    }
+                }
+
+                let o = &mut guard.orders[idx];
+                o.no = req.no;
+                o.ad = ad;
+                o.adet = req.adet;
+                o.toplam = (req.adet as f64) * fiyat;
+                o.odeme = odeme;
+                let updated = o.clone();
+                Self::persist_local(path, &guard)?;
+                Ok(updated)
             }
         }
     }

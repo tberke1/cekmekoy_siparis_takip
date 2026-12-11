@@ -367,8 +367,8 @@
 
     .or {
       display: grid;
-      grid-template-columns: 1fr auto auto auto;
-      gap: 8px;
+      grid-template-columns: 1fr auto auto auto auto;
+      gap: 6px;
       align-items: center;
       padding: 10px 0;
       border-bottom: 1px solid var(--line);
@@ -399,6 +399,37 @@
       place-items: center;
     }
     .x:hover { color: var(--bad); border-color: #fdba74; }
+    .ed-btn {
+      width: 36px;
+      height: 36px;
+      border: 1px solid var(--line);
+      background: #fff;
+      border-radius: 9px;
+      color: var(--mut);
+      display: grid;
+      place-items: center;
+    }
+    .ed-btn:hover { color: var(--acc); border-color: var(--acc); }
+
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(15, 23, 42, 0.48);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 420px;
+      background: var(--card);
+      border-radius: var(--r);
+      padding: 16px;
+      box-shadow: 0 20px 40px rgba(15, 23, 42, 0.28);
+    }
 
     /* Fast Menu */
     .fast-form {
@@ -706,6 +737,40 @@
     </section>
   </main>
 
+  <div id="editModal" class="modal-bg" role="dialog" aria-modal="true" aria-labelledby="emTitle">
+    <div class="modal">
+      <div class="card-hd">
+        <h2 id="emTitle">Siparişi Düzenle</h2>
+        <button class="x" id="emClose" type="button" aria-label="Kapat">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="emProd" style="font-size:13px;color:var(--mut);font-weight:600;margin-bottom:8px"></div>
+      <div class="row">
+        <input id="emNo" inputmode="numeric" placeholder="No" style="width:92px;flex:none;text-align:center;font-weight:800" autocomplete="off">
+        <input id="emAd" list="names" placeholder="Ad soyad" autocomplete="off">
+        <button class="hoca" id="emHoca" type="button">Hoca</button>
+      </div>
+      <div class="row" style="margin-top:10px;align-items:flex-end">
+        <div style="width:110px">
+          <label class="l" for="emAdet" style="margin-top:0">Adet</label>
+          <input id="emAdet" type="number" min="1" inputmode="numeric">
+        </div>
+        <div style="flex:1">
+          <label class="l" style="margin-top:0">Ödeme</label>
+          <div class="seg" id="emSeg">
+            <button type="button" class="ok" data-ep="Ödendi">Ödendi</button>
+            <button type="button" class="bad" data-ep="Ödenmedi">Ödenmedi</button>
+          </div>
+        </div>
+      </div>
+      <div class="row" style="margin-top:14px">
+        <button class="btn-sec" id="emCancel" type="button" style="flex:1;justify-content:center">Vazgeç</button>
+        <button class="btn-pri" id="emSave" type="button" style="flex:1.4">Güncelle</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" role="status" aria-live="polite"></div>
 
   <script>
@@ -726,8 +791,34 @@
       return data;
     }
 
-    let S = { menu: [], orders: [], names: {}, menuDates: [], recentItems: [] };
+    let S = { menu: [], orders: [], names: {}, hocaNames: [], menuDates: [], recentItems: [] };
     let D = [], selName = '', qty = 1, odeme = 'Ödenmedi', hoca = false, auto = false, flt = '', busy = false;
+    let editId = null, editHoca = false, editOdeme = 'Ödenmedi';
+
+    function loadCachedNames() {
+      try {
+        const sn = JSON.parse(localStorage.getItem('siparis_names_v1') || '{}');
+        const hn = JSON.parse(localStorage.getItem('siparis_hoca_v1') || '[]');
+        return { sn, hn };
+      } catch { return { sn: {}, hn: [] }; }
+    }
+    function saveCachedNames() {
+      try {
+        localStorage.setItem('siparis_names_v1', JSON.stringify(S.names || {}));
+        localStorage.setItem('siparis_hoca_v1', JSON.stringify(S.hocaNames || []));
+      } catch {}
+    }
+    function syncDatalist(isHoca) {
+      if (isHoca) {
+        $('names').innerHTML = (S.hocaNames || [])
+          .map(ad => `<option value="${esc(ad)}">Hoca</option>`)
+          .join('');
+      } else {
+        $('names').innerHTML = Object.keys(S.names || {})
+          .map(n => `<option value="${esc(S.names[n])}">No ${esc(n)}</option>`)
+          .join('');
+      }
+    }
 
     function toast(m, err) {
       const t = $('toast');
@@ -780,6 +871,11 @@
       if (!$('date').value) $('date').value = iso(new Date());
       try {
         S = await api('/api/state?date=' + encodeURIComponent($('date').value));
+        const cached = loadCachedNames();
+        S.names = { ...cached.sn, ...(S.names || {}) };
+        const hSet = new Set([...(cached.hn || []), ...(S.hocaNames || [])]);
+        S.hocaNames = Array.from(hSet).sort();
+        saveCachedNames();
         $('err').style.display = 'none';
         render();
       } catch (e) {
@@ -818,10 +914,7 @@
 
     function render() {
       renderStats();
-
-      $('names').innerHTML = Object.keys(S.names)
-        .map(n => `<option value="${esc(S.names[n])}">No ${esc(n)}</option>`)
-        .join('');
+      syncDatalist(hoca);
 
       if (!S.menu.some(m => m.urun === selName && m.kalan > 0)) selName = '';
       $('prods').innerHTML = S.menu.length
@@ -870,6 +963,9 @@
         <div><b>${nm(o.no)} · ${esc(o.ad)}</b><small>${o.adet} × ${esc(o.urun)} · ${esc(o.time)}</small></div>
         <div class="ot">${tl(o.toplam)}</div>
         <button class="chip ${o.odeme === 'Ödendi' ? 'ok' : 'bad'}" type="button" data-t="${esc(o.id)}" data-d="${esc(o.odeme)}">${esc(o.odeme)}</button>
+        <button class="ed-btn" type="button" data-eo="${esc(o.id)}" aria-label="Siparişi düzenle" title="Düzenle">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        </button>
         <button class="x" type="button" data-x="${esc(o.id)}" aria-label="Siparişi sil">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
@@ -924,6 +1020,7 @@
     $('hoca').onclick = () => {
       hoca = !hoca;
       if (hoca) { $('ad').value = ''; auto = false; }
+      syncDatalist(hoca);
       calc();
       $('ad').focus();
     };
@@ -935,7 +1032,7 @@
     $('no').oninput = () => {
       let v = $('no').value.replace(/\D/g, '');
       $('no').value = v;
-      if (v === '0') { hoca = true; $('ad').value = ''; auto = false; calc(); return $('ad').focus(); }
+      if (v === '0') { hoca = true; $('ad').value = ''; auto = false; syncDatalist(true); calc(); return $('ad').focus(); }
       const n = S.names[v];
       if (n) { $('ad').value = n; auto = true; }
       else if (auto) { $('ad').value = ''; auto = false; }
@@ -981,7 +1078,12 @@
         toplam: m ? m.fiyat * payload.adet : 0,
         odeme: payload.odeme,
       });
-      if (payload.no > 0) S.names[String(payload.no)] = payload.ad;
+      if (payload.no > 0) {
+        S.names[String(payload.no)] = payload.ad;
+      } else if (payload.ad && !(S.hocaNames || []).includes(payload.ad)) {
+        S.hocaNames = [...(S.hocaNames || []), payload.ad].sort();
+      }
+      saveCachedNames();
 
       $('no').value = '';
       $('ad').value = '';
@@ -1016,7 +1118,12 @@
       renderOrders();
     };
     $('ol').onclick = async e => {
-      const t = e.target.closest('[data-t]'), x = e.target.closest('[data-x]');
+      const t = e.target.closest('[data-t]'), eo = e.target.closest('[data-eo]'), x = e.target.closest('[data-x]');
+      if (eo) {
+        const ord = S.orders.find(o => o.id === eo.dataset.eo);
+        if (ord) openEditModal(ord);
+        return;
+      }
       if (t) {
         const id = t.dataset.t;
         const next = t.dataset.d === 'Ödendi' ? 'Ödenmedi' : 'Ödendi';
@@ -1051,6 +1158,89 @@
           await load();
           fail(err);
         }
+      }
+    };
+
+    function openEditModal(ord) {
+      editId = ord.id;
+      editHoca = ord.no === 0;
+      editOdeme = ord.odeme === 'Ödendi' ? 'Ödendi' : 'Ödenmedi';
+      $('emProd').textContent = `${ord.urun} · ${tl(ord.fiyat)} (${ord.time})`;
+      $('emNo').value = editHoca ? '' : String(ord.no);
+      $('emNo').disabled = editHoca;
+      $('emNo').placeholder = editHoca ? '0' : 'No';
+      $('emHoca').classList.toggle('on', editHoca);
+      $('emAd').value = ord.ad;
+      $('emAdet').value = String(ord.adet);
+      document.querySelectorAll('#emSeg button').forEach(b => b.classList.toggle('on', b.dataset.ep === editOdeme));
+      syncDatalist(editHoca);
+      $('editModal').classList.add('open');
+      $('emAd').focus();
+    }
+    function closeEditModal() {
+      editId = null;
+      $('editModal').classList.remove('open');
+      syncDatalist(hoca);
+    }
+    $('emClose').onclick = closeEditModal;
+    $('emCancel').onclick = closeEditModal;
+    $('editModal').onclick = e => { if (e.target === $('editModal')) closeEditModal(); };
+    $('emHoca').onclick = () => {
+      editHoca = !editHoca;
+      $('emNo').disabled = editHoca;
+      if (editHoca) $('emNo').value = '';
+      $('emNo').placeholder = editHoca ? '0' : 'No';
+      $('emHoca').classList.toggle('on', editHoca);
+      syncDatalist(editHoca);
+      $('emAd').focus();
+    };
+    $('emNo').oninput = () => {
+      let v = $('emNo').value.replace(/\D/g, '');
+      $('emNo').value = v;
+      if (v === '0') {
+        editHoca = true;
+        $('emNo').value = '';
+        $('emNo').disabled = true;
+        $('emNo').placeholder = '0';
+        $('emHoca').classList.add('on');
+        syncDatalist(true);
+        return $('emAd').focus();
+      }
+      if (S.names[v]) $('emAd').value = S.names[v];
+    };
+    document.querySelectorAll('#emSeg button').forEach(b => b.onclick = () => {
+      editOdeme = b.dataset.ep;
+      document.querySelectorAll('#emSeg button').forEach(x => x.classList.toggle('on', x === b));
+    });
+    $('emAd').onkeydown = e => { if (e.key === 'Enter') $('emSave').click(); };
+    $('emSave').onclick = async () => {
+      if (!editId) return;
+      const no = editHoca ? 0 : ($('emNo').value.trim() === '' ? -1 : parseInt($('emNo').value, 10));
+      const ad = $('emAd').value.trim();
+      const adet = parseInt($('emAdet').value, 10);
+      if (!(no >= 0 && no <= 107)) return toast('Numara 0–107 arasında olmalı.', true);
+      if (!ad) return toast('Ad girin.', true);
+      if (no === 0 && ad.split(/\s+/).length < 2) return toast('Hoca için ad ve soyad gerekli.', true);
+      if (!(adet > 0)) return toast('Adet en az 1 olmalı.', true);
+
+      $('emSave').disabled = true;
+      try {
+        const res = await api('/api/orders/' + encodeURIComponent(editId), {
+          method: 'PATCH',
+          body: JSON.stringify({ no, ad, adet, odeme: editOdeme }),
+        });
+        const idx = S.orders.findIndex(o => o.id === editId);
+        if (idx >= 0 && res && res.order) S.orders[idx] = res.order;
+        if (no > 0) S.names[String(no)] = ad;
+        else if (!(S.hocaNames || []).includes(ad)) S.hocaNames = [...(S.hocaNames || []), ad].sort();
+        saveCachedNames();
+        $('emSave').disabled = false;
+        closeEditModal();
+        toast('Sipariş güncellendi');
+        await load();
+      } catch (err) {
+        $('emSave').disabled = false;
+        fail(err);
       }
     };
 

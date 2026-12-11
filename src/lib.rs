@@ -5,7 +5,7 @@ pub mod report;
 use crate::db::{AppError, Store};
 use crate::models::{
     today_iso, AddOrderRequest, BulkMenuRequest, CopyMenuRequest, SaveMenuRequest,
-    SetPaidManyRequest, SetPaidRequest,
+    SetPaidManyRequest, SetPaidRequest, UpdateOrderRequest,
 };
 use axum::extract::{Path, Query, State};
 use axum::http::{header, HeaderValue, StatusCode};
@@ -55,7 +55,7 @@ pub fn build_router(store: Arc<Store>) -> Router {
         .route("/api/orders", post(add_order))
         .route("/api/orders/{id}/paid", patch(set_paid))
         .route("/api/orders/paid-many", post(set_paid_many))
-        .route("/api/orders/{id}", delete(delete_order))
+        .route("/api/orders/{id}", patch(update_order).delete(delete_order))
         .route("/api/debts", get(get_debts))
         .route("/api/report/json", get(get_report_json))
         .route("/api/report/xlsx", get(get_report_xlsx))
@@ -150,6 +150,15 @@ async fn delete_order(
 ) -> Result<Json<Value>, AppError> {
     store.delete_order(&id).await?;
     Ok(Json(json!({ "ok": true })))
+}
+
+async fn update_order(
+    State(store): State<Arc<Store>>,
+    Path(id): Path<String>,
+    Json(req): Json<UpdateOrderRequest>,
+) -> Result<Json<Value>, AppError> {
+    let order = store.update_order(&id, &req).await?;
+    Ok(Json(json!({ "ok": true, "order": order })))
 }
 
 async fn get_debts(State(store): State<Arc<Store>>) -> Result<Json<Value>, AppError> {
