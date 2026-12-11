@@ -6,14 +6,15 @@
   <title>Sipariş Takip</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #f1f5f9;
+      --bg: #fafaf9;
       --card: #ffffff;
-      --ink: #0f172a;
-      --mut: #475569;
-      --line: #e2e8f0;
+      --soft: #f5f5f4;
+      --ink: #1c1917;
+      --mut: #57534e;
+      --line: #e7e5e4;
       --acc: #0f766e;
       --acc-d: #115e59;
       --acc-l: #f0fdfa;
@@ -23,17 +24,20 @@
       --ok-bg: #dcfce7;
       --bad: #c2410c;
       --bad-bg: #ffedd5;
-      --r: 12px;
-      --focus: 0 0 0 3px rgba(15, 118, 110, 0.28);
+      --r: 16px;
+      --r-sm: 11px;
+      --shadow: 0 1px 3px rgba(28, 25, 23, 0.05), 0 4px 14px rgba(28, 25, 23, 0.03);
+      --focus: 0 0 0 3px rgba(15, 118, 110, 0.25);
       --z-header: 20;
       --z-sticky: 10;
+      --z-modal: 40;
       --z-toast: 50;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
       margin: 0;
-      font: 15px/1.45 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      font: 15px/1.5 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
       color: var(--ink);
       background: var(--bg);
       font-variant-numeric: tabular-nums;
@@ -45,14 +49,14 @@
       box-shadow: var(--focus);
     }
 
-    /* Header & KPI */
+    /* Top Bar */
     .top {
       position: sticky;
       top: 0;
       z-index: var(--z-header);
-      background: linear-gradient(135deg, #0f766e 0%, #115e59 100%);
-      color: #fff;
-      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.14);
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
     }
     .hd {
       max-width: 1120px;
@@ -66,60 +70,73 @@
     .brand {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 9px;
       flex: 1;
       min-width: 140px;
     }
-    .brand h1 { font-size: 18px; font-weight: 800; margin: 0; letter-spacing: -0.02em; }
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--acc);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      flex: none;
+    }
+    .brand h1 { font-size: 17px; font-weight: 800; margin: 0; letter-spacing: -0.02em; }
+
     .dt {
       display: flex;
       align-items: center;
-      gap: 4px;
-      background: rgba(255, 255, 255, 0.14);
+      gap: 3px;
+      background: var(--soft);
       padding: 3px;
-      border-radius: 10px;
+      border-radius: 11px;
+      border: 1px solid var(--line);
     }
     .dt button {
-      width: 36px;
-      height: 36px;
+      width: 34px;
+      height: 34px;
       border: 0;
       border-radius: 8px;
       background: transparent;
-      color: #fff;
+      color: var(--ink);
       display: grid;
       place-items: center;
       transition: background 140ms ease-out;
     }
-    .dt button:hover { background: rgba(255, 255, 255, 0.2); }
+    .dt button:hover { background: #e7e5e4; }
     .dt input {
       border: 0;
-      border-radius: 7px;
-      padding: 6px 8px;
+      border-radius: 8px;
+      padding: 5px 8px;
       background: #fff;
       color: var(--ink);
       font-weight: 700;
-      font-size: 14px;
+      font-size: 13px;
+      min-height: 34px;
     }
-    .today-btn { width: auto !important; padding: 0 10px; font-size: 13px; font-weight: 700; }
+    .today-btn { width: auto !important; padding: 0 10px; font-size: 12px; font-weight: 700; color: var(--acc) !important; }
+
     .hd-link {
       display: inline-flex;
       align-items: center;
       gap: 6px;
       padding: 8px 12px;
-      border-radius: 9px;
-      background: rgba(255, 255, 255, 0.16);
-      color: #fff;
+      border-radius: 10px;
+      background: var(--soft);
+      border: 1px solid var(--line);
+      color: var(--ink);
       text-decoration: none;
       font-size: 13px;
       font-weight: 700;
       transition: background 140ms ease-out;
     }
-    .hd-link:hover { background: rgba(255, 255, 255, 0.26); }
+    .hd-link:hover { background: #e7e5e4; }
 
-    .stats-wrap {
-      background: rgba(0, 0, 0, 0.16);
-      border-top: 1px solid rgba(255, 255, 255, 0.12);
-    }
+    /* KPI Strip */
+    .stats-wrap { border-top: 1px solid var(--line); background: var(--soft); }
     .stats {
       max-width: 1120px;
       margin: 0 auto;
@@ -131,47 +148,51 @@
       text-align: center;
       font-size: 11px;
       font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: #ccfbf1;
-      border-right: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--mut);
+      border-right: 1px solid var(--line);
     }
     .stat:last-child { border-right: 0; }
-    .stat b {
-      display: block;
-      font-size: 16px;
-      font-weight: 800;
-      color: #fff;
-      text-transform: none;
-    }
+    .stat b { display: block; font-size: 15px; font-weight: 800; color: var(--ink); }
 
-    /* Tabs */
-    .nav-wrap { background: var(--card); border-bottom: 1px solid var(--line); }
-    nav { max-width: 1120px; margin: 0 auto; display: flex; }
+    /* Pill Navigation */
+    .nav-wrap { background: var(--card); border-top: 1px solid var(--line); padding: 6px 12px; }
+    nav {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      gap: 6px;
+      background: var(--soft);
+      padding: 4px;
+      border-radius: 12px;
+    }
     nav button {
       flex: 1;
-      min-height: 46px;
-      padding: 10px 6px;
+      min-height: 40px;
+      padding: 6px 8px;
       border: 0;
-      background: none;
+      border-radius: 9px;
+      background: transparent;
       font-weight: 700;
-      font-size: 14px;
+      font-size: 13px;
       color: var(--mut);
-      border-bottom: 3px solid transparent;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      transition: color 140ms ease-out, border-color 140ms ease-out, background 140ms ease-out;
+      transition: all 140ms ease-out;
     }
-    nav button:hover { color: var(--ink); background: #f8fafc; }
-    nav button.on { color: var(--acc); border-bottom-color: var(--acc); }
+    nav button:hover { color: var(--ink); }
+    nav button.on {
+      background: #fff;
+      color: var(--acc);
+      box-shadow: 0 1px 3px rgba(28, 25, 23, 0.08);
+    }
 
-    /* Layout */
-    main { max-width: 1120px; margin: 0 auto; padding: 14px 12px 96px; }
+    /* Main Layout */
+    main { max-width: 1120px; margin: 0 auto; padding: 16px 12px 96px; }
     section { display: none; }
     section.on { display: block; }
-    .grid { display: grid; gap: 14px; }
+    .grid { display: grid; gap: 16px; }
     @media (min-width: 900px) {
       .grid { grid-template-columns: 1.08fr 1fr; align-items: start; }
     }
@@ -180,31 +201,50 @@
       background: var(--card);
       border: 1px solid var(--line);
       border-radius: var(--r);
-      padding: 14px;
-      margin-bottom: 12px;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
     }
     .card-hd {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
     }
     .card h2 { font-size: 15px; font-weight: 800; margin: 0; color: var(--ink); }
-    label.l {
-      display: block;
+
+    .step-lbl {
+      display: flex;
+      align-items: center;
+      gap: 7px;
       font-size: 12px;
       font-weight: 700;
       color: var(--mut);
-      margin: 12px 0 5px;
+      margin: 14px 0 7px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
     }
+    .step-lbl:first-of-type { margin-top: 0; }
+    .step-num {
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      background: var(--acc-l);
+      color: var(--acc);
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    label.l { display: block; font-size: 12px; font-weight: 700; color: var(--mut); margin: 12px 0 5px; }
     input, textarea {
       width: 100%;
       min-height: 44px;
       padding: 10px 12px;
       border: 1px solid var(--line);
-      border-radius: 10px;
+      border-radius: var(--r-sm);
       background: #fff;
       color: var(--ink);
       min-width: 0;
@@ -214,15 +254,15 @@
     .row { display: flex; gap: 8px; }
 
     /* Person */
-    #no { width: 92px; flex: none; text-align: center; font-size: 20px; font-weight: 800; }
+    #no { width: 88px; flex: none; text-align: center; font-size: 19px; font-weight: 800; }
     .hoca {
       min-width: 74px;
       min-height: 44px;
       padding: 0 14px;
       border: 1px solid var(--line);
-      background: #fff;
+      background: var(--soft);
       color: var(--ink);
-      border-radius: 10px;
+      border-radius: var(--r-sm);
       font-weight: 700;
       transition: all 140ms ease-out;
     }
@@ -230,69 +270,65 @@
     #hint {
       display: none;
       margin-top: 8px;
-      padding: 8px 10px;
+      padding: 8px 11px;
       background: var(--acc-l);
       border: 1px solid #99f6e4;
       color: var(--acc-d);
-      border-radius: 9px;
-      font-size: 13px;
+      border-radius: var(--r-sm);
+      font-size: 12px;
       font-weight: 600;
     }
 
     /* Products */
-    .prods {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
-      gap: 8px;
-    }
+    .prods { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 8px; }
     .prod {
-      border: 2px solid var(--line);
+      border: 1.5px solid var(--line);
       background: #fff;
-      border-radius: var(--r);
-      padding: 10px 11px;
+      border-radius: 13px;
+      padding: 11px 12px;
       text-align: left;
-      min-height: 78px;
+      min-height: 80px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 3px;
+      gap: 4px;
       transition: border-color 120ms ease-out, background 120ms ease-out, transform 100ms ease-out;
     }
-    .prod:hover:not(:disabled) { border-color: #94a3b8; }
+    .prod:hover:not(:disabled) { border-color: var(--acc); background: var(--acc-l); }
     .prod:active:not(:disabled) { transform: scale(0.98); }
-    .prod.on { background: var(--acc); border-color: var(--acc); color: #fff; }
-    .prod .pn { font-weight: 800; font-size: 15px; line-height: 1.25; }
-    .prod .pp { font-weight: 700; font-size: 14px; color: var(--mut); }
-    .prod .pk { font-size: 12px; font-weight: 600; color: var(--mut); }
+    .prod.on { background: var(--acc); border-color: var(--acc); color: #fff; box-shadow: 0 4px 12px rgba(15, 118, 110, 0.22); }
+    .prod .pn { font-weight: 800; font-size: 14px; line-height: 1.25; }
+    .prod .pp { font-weight: 700; font-size: 14px; color: var(--ink); }
+    .prod .pk { font-size: 11px; font-weight: 600; color: var(--mut); }
     .prod.on .pp, .prod.on .pk { color: #ccfbf1; }
     .prod:disabled { opacity: 0.42; cursor: not-allowed; }
     .low { color: var(--bad) !important; font-weight: 800; }
     .prod.on .low { color: #fed7aa !important; }
-    .empty { grid-column: 1 / -1; padding: 16px 10px; color: var(--mut); text-align: center; }
+    .empty { grid-column: 1 / -1; padding: 18px 10px; color: var(--mut); text-align: center; }
 
-    /* Stepper + Quick Qty + Payment */
+    /* Quantity & Payment */
     .step { display: flex; align-items: center; gap: 6px; }
     .step button {
-      width: 44px;
-      height: 44px;
-      border-radius: 10px;
+      width: 42px;
+      height: 42px;
+      border-radius: var(--r-sm);
       border: 1px solid var(--line);
-      background: #fff;
-      font-size: 20px;
+      background: var(--soft);
+      font-size: 19px;
       font-weight: 800;
       color: var(--ink);
     }
-    .step button:hover { background: #f8fafc; }
-    .step output { min-width: 34px; text-align: center; font-size: 20px; font-weight: 800; }
+    .step button:hover { background: #e7e5e4; }
+    .step output { min-width: 30px; text-align: center; font-size: 19px; font-weight: 800; }
     .q-quick { display: flex; gap: 4px; margin-left: 4px; }
     .q-quick button {
       width: 34px;
-      height: 44px;
+      height: 42px;
       font-size: 13px;
       font-weight: 700;
-      border-radius: 9px;
+      border-radius: 10px;
       border: 1px solid var(--line);
-      background: #f8fafc;
+      background: #fff;
       color: var(--mut);
     }
     .q-quick button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
@@ -300,10 +336,10 @@
     .seg { display: flex; gap: 8px; }
     .seg button {
       flex: 1;
-      min-height: 44px;
+      min-height: 42px;
       border: 1px solid var(--line);
       background: #fff;
-      border-radius: 10px;
+      border-radius: var(--r-sm);
       font-weight: 700;
       color: var(--mut);
       transition: all 120ms ease-out;
@@ -311,7 +347,7 @@
     .seg button.on.ok { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); }
     .seg button.on.bad { background: var(--bad-bg); border-color: var(--bad); color: var(--bad); }
 
-    /* Sticky Bar */
+    /* Sticky Save Bar */
     .bar {
       position: sticky;
       bottom: 10px;
@@ -319,14 +355,14 @@
       margin-top: 12px;
       background: var(--ink);
       color: #fff;
-      border-radius: 14px;
-      padding: 10px 10px 10px 14px;
+      border-radius: var(--r);
+      padding: 10px 10px 10px 16px;
       display: flex;
       align-items: center;
       gap: 12px;
-      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+      box-shadow: 0 12px 28px rgba(28, 25, 23, 0.25);
     }
-    .bar .bi { flex: 1; font-size: 13px; color: #cbd5e1; min-width: 0; }
+    .bar .bi { flex: 1; font-size: 12px; color: #d6d3d1; min-width: 0; }
     .bar .bi b {
       color: #fff;
       font-size: 15px;
@@ -336,18 +372,18 @@
       white-space: nowrap;
     }
     .bar button {
-      min-height: 46px;
+      min-height: 44px;
       border: 0;
-      border-radius: 10px;
+      border-radius: 11px;
       background: var(--cta);
       color: #fff;
       font-weight: 800;
-      padding: 0 20px;
+      padding: 0 22px;
       white-space: nowrap;
       transition: background 140ms ease-out;
     }
     .bar button:hover:not(:disabled) { background: var(--cta-d); }
-    .bar button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .bar button:disabled { opacity: 0.42; cursor: not-allowed; }
 
     /* Orders List */
     .tools { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
@@ -358,8 +394,8 @@
       padding: 0 12px;
       border: 1px solid var(--line);
       background: #fff;
-      border-radius: 10px;
-      font-size: 13px;
+      border-radius: var(--r-sm);
+      font-size: 12px;
       font-weight: 700;
       color: var(--mut);
     }
@@ -378,7 +414,7 @@
     .ot { font-weight: 800; font-size: 14px; white-space: nowrap; }
 
     .chip {
-      min-height: 36px;
+      min-height: 34px;
       padding: 0 10px;
       border: 1px solid var(--line);
       background: #fff;
@@ -388,20 +424,9 @@
     }
     .chip.ok { color: var(--ok); background: var(--ok-bg); border-color: #86efac; }
     .chip.bad { color: var(--bad); background: var(--bad-bg); border-color: #fdba74; }
-    .x {
-      width: 36px;
-      height: 36px;
-      border: 1px solid var(--line);
-      background: #fff;
-      border-radius: 9px;
-      color: var(--mut);
-      display: grid;
-      place-items: center;
-    }
-    .x:hover { color: var(--bad); border-color: #fdba74; }
-    .ed-btn {
-      width: 36px;
-      height: 36px;
+    .ed-btn, .x {
+      width: 34px;
+      height: 34px;
       border: 1px solid var(--line);
       background: #fff;
       border-radius: 9px;
@@ -410,44 +435,19 @@
       place-items: center;
     }
     .ed-btn:hover { color: var(--acc); border-color: var(--acc); }
-
-    .modal-bg {
-      position: fixed;
-      inset: 0;
-      z-index: 40;
-      background: rgba(15, 23, 42, 0.48);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-    .modal-bg.open { display: flex; }
-    .modal {
-      width: 100%;
-      max-width: 420px;
-      background: var(--card);
-      border-radius: var(--r);
-      padding: 16px;
-      box-shadow: 0 20px 40px rgba(15, 23, 42, 0.28);
-    }
+    .x:hover { color: var(--bad); border-color: #fdba74; }
 
     /* Fast Menu */
-    .fast-form {
-      display: grid;
-      grid-template-columns: 1.6fr 1fr 0.9fr auto;
-      gap: 8px;
-      align-items: center;
-    }
+    .fast-form { display: grid; grid-template-columns: 1.6fr 1fr 0.9fr auto; gap: 8px; align-items: center; }
     @media (max-width: 600px) {
       .fast-form { grid-template-columns: 1fr 1fr; }
-      .fast-form input[name="urun"] { grid-column: 1 / -1; }
-      .fast-form button { grid-column: 1 / -1; }
+      .fast-form input[name="urun"], .fast-form button { grid-column: 1 / -1; }
     }
     .btn-pri {
       min-height: 44px;
       padding: 0 16px;
       border: 0;
-      border-radius: 10px;
+      border-radius: var(--r-sm);
       background: var(--acc);
       color: #fff;
       font-weight: 700;
@@ -457,39 +457,38 @@
     .btn-pri:hover:not(:disabled) { background: var(--acc-d); }
     .btn-pri:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn-sec {
-      min-height: 38px;
+      min-height: 36px;
       padding: 0 12px;
       border: 1px solid var(--line);
       background: #fff;
       color: var(--ink);
-      border-radius: 9px;
-      font-size: 13px;
+      border-radius: 10px;
+      font-size: 12px;
       font-weight: 700;
       display: inline-flex;
       align-items: center;
       gap: 5px;
     }
-    .btn-sec:hover:not(:disabled) { background: #f8fafc; border-color: #cbd5e1; }
+    .btn-sec:hover:not(:disabled) { background: var(--soft); }
     .btn-sec:disabled { opacity: 0.5; }
 
     .qk { display: flex; gap: 6px; flex-wrap: wrap; }
     .pill-add {
-      min-height: 36px;
-      padding: 4px 11px;
-      border: 1px dashed #94a3b8;
-      background: #f8fafc;
+      min-height: 34px;
+      padding: 4px 12px;
+      border: 1px dashed #a8a29e;
+      background: var(--soft);
       border-radius: 999px;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
       color: var(--ink);
-      transition: all 120ms ease-out;
     }
     .pill-add:hover { border-style: solid; border-color: var(--acc); background: var(--acc-l); color: var(--acc-d); }
     .pill-add span { color: var(--mut); font-weight: 500; }
 
-    .bulk-box { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+    .bulk-box { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
     .bulk-box textarea {
-      min-height: 104px;
+      min-height: 100px;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 13px;
       resize: vertical;
@@ -514,15 +513,32 @@
     th { font-size: 12px; color: var(--mut); font-weight: 700; }
     td.num, th.num { text-align: right; }
 
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-      gap: 8px;
-      margin-top: 12px;
-    }
-    .kpi { background: #f8fafc; border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 12px; }
+    .kpi { background: var(--soft); border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
     .kpi span { display: block; font-size: 12px; color: var(--mut); }
     .kpi b { font-size: 17px; color: var(--ink); }
+
+    /* Modal */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      z-index: var(--z-modal);
+      background: rgba(28, 25, 23, 0.45);
+      backdrop-filter: blur(2px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 420px;
+      background: var(--card);
+      border-radius: var(--r);
+      padding: 16px;
+      box-shadow: 0 20px 40px rgba(28, 25, 23, 0.28);
+    }
 
     #toast {
       position: fixed;
@@ -532,7 +548,7 @@
       background: var(--ink);
       color: #fff;
       padding: 10px 18px;
-      border-radius: 10px;
+      border-radius: 11px;
       display: none;
       z-index: var(--z-toast);
       font-weight: 700;
@@ -550,25 +566,27 @@
   <header class="top">
     <div class="hd">
       <div class="brand">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
-          <rect x="9" y="3" width="6" height="4" rx="1"/>
-          <path d="M9 12h6M9 16h4"/>
-        </svg>
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
+            <rect x="9" y="3" width="6" height="4" rx="1"/>
+            <path d="M9 12h6M9 16h4"/>
+          </svg>
+        </div>
         <h1>Sipariş Takip</h1>
       </div>
       <div class="dt">
         <button id="dp" type="button" aria-label="Önceki gün">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
         </button>
         <input type="date" id="date" aria-label="Tarih">
         <button id="dn" type="button" aria-label="Sonraki gün">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
         </button>
         <button id="dtoday" class="today-btn" type="button">Bugün</button>
       </div>
       <a class="hd-link" id="xl" href="/api/export/xlsx" download>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
         </svg>
         Excel Yedek
@@ -600,9 +618,7 @@
       <div class="grid">
         <div>
           <div class="card">
-            <div class="card-hd">
-              <h2>Yeni Sipariş</h2>
-            </div>
+            <div class="step-lbl"><span class="step-num">1</span> Kişi</div>
             <div class="row">
               <input id="no" inputmode="numeric" placeholder="No" aria-label="Öğrenci numarası" autocomplete="off">
               <input id="ad" list="names" placeholder="Ad soyad" aria-label="Ad soyad" autocomplete="off">
@@ -611,25 +627,22 @@
             <datalist id="names"></datalist>
             <div id="hint">0 numarası hocalar içindir. Ad ve soyad girilmesi zorunludur.</div>
 
-            <label class="l">Ürün</label>
+            <div class="step-lbl"><span class="step-num">2</span> Ürün</div>
             <div class="prods" id="prods"><div class="empty">Yükleniyor…</div></div>
 
-            <div class="row" style="gap:16px;align-items:flex-end;flex-wrap:wrap;margin-top:4px">
-              <div>
-                <label class="l">Adet</label>
-                <div class="step">
-                  <button id="qm" type="button" aria-label="Adet azalt">−</button>
-                  <output id="q">1</output>
-                  <button id="qp" type="button" aria-label="Adet artır">+</button>
-                  <div class="q-quick" id="qq">
-                    <button type="button" data-q="1" class="on">1</button>
-                    <button type="button" data-q="2">2</button>
-                    <button type="button" data-q="3">3</button>
-                  </div>
+            <div class="step-lbl"><span class="step-num">3</span> Adet ve Ödeme</div>
+            <div class="row" style="gap:14px;align-items:center;flex-wrap:wrap">
+              <div class="step">
+                <button id="qm" type="button" aria-label="Adet azalt">−</button>
+                <output id="q">1</output>
+                <button id="qp" type="button" aria-label="Adet artır">+</button>
+                <div class="q-quick" id="qq">
+                  <button type="button" data-q="1" class="on">1</button>
+                  <button type="button" data-q="2">2</button>
+                  <button type="button" data-q="3">3</button>
                 </div>
               </div>
               <div style="flex:1;min-width:190px">
-                <label class="l">Ödeme</label>
                 <div class="seg">
                   <button type="button" class="ok" data-p="Ödendi">Ödendi</button>
                   <button type="button" class="bad on" data-p="Ödenmedi">Ödenmedi</button>
@@ -684,11 +697,9 @@
             </div>
 
             <div class="bulk-box">
-              <div class="card-hd" style="margin-bottom:6px">
-                <label class="l" for="mbulk" style="margin:0">Toplu Yapıştır / Hızlı Liste (Her satıra: Ürün Fiyat Stok)</label>
-              </div>
+              <label class="l" for="mbulk" style="margin-top:0">Toplu Yapıştır / Hızlı Liste (Her satıra: Ürün Fiyat Stok)</label>
               <textarea id="mbulk" placeholder="Pilav 80 40&#10;Tavuk Döner 120 35&#10;Ayran 20 60"></textarea>
-              <div class="row" style="margin-top:8px;align-items:center">
+              <div class="row" style="margin-top:8px">
                 <button class="btn-pri" id="mbulksave" type="button" style="flex:1">Tüm Satırları Menüye Ekle</button>
               </div>
             </div>
@@ -747,7 +758,7 @@
       </div>
       <div id="emProd" style="font-size:13px;color:var(--mut);font-weight:600;margin-bottom:8px"></div>
       <div class="row">
-        <input id="emNo" inputmode="numeric" placeholder="No" style="width:92px;flex:none;text-align:center;font-weight:800" autocomplete="off">
+        <input id="emNo" inputmode="numeric" placeholder="No" style="width:88px;flex:none;text-align:center;font-weight:800" autocomplete="off">
         <input id="emAd" list="names" placeholder="Ad soyad" autocomplete="off">
         <button class="hoca" id="emHoca" type="button">Hoca</button>
       </div>
@@ -765,7 +776,7 @@
         </div>
       </div>
       <div class="row" style="margin-top:14px">
-        <button class="btn-sec" id="emCancel" type="button" style="flex:1;justify-content:center">Vazgeç</button>
+        <button class="btn-sec" id="emCancel" type="button" style="flex:1;justify-content:center;min-height:44px">Vazgeç</button>
         <button class="btn-pri" id="emSave" type="button" style="flex:1.4">Güncelle</button>
       </div>
     </div>
@@ -845,7 +856,6 @@
     }
     document.querySelectorAll('nav button').forEach(b => b.onclick = () => showTab(b.dataset.t));
 
-    /* Alt+1..4 hızlı sekme geçişi */
     document.addEventListener('keydown', e => {
       if (e.altKey && ['1', '2', '3', '4'].includes(e.key)) {
         e.preventDefault();
@@ -853,7 +863,6 @@
       }
     });
 
-    /* Tarih */
     const shift = n => {
       const d = new Date($('date').value || iso(new Date()));
       d.setDate(d.getDate() + n);
@@ -866,7 +875,6 @@
     $('date').onchange = () => load();
     $('date').value = $('rf').value = $('rt').value = iso(new Date());
 
-    /* Veri yükleme */
     async function load() {
       if (!$('date').value) $('date').value = iso(new Date());
       try {
@@ -967,16 +975,12 @@
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
         </button>
         <button class="x" type="button" data-x="${esc(o.id)}" aria-label="Siparişi sil">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>`).join('') || '<div class="empty">Sipariş yok.</div>';
     }
 
-    /* Sipariş formu */
-    function noVal() {
-      return hoca ? 0 : ($('no').value.trim() === '' ? null : +$('no').value);
-    }
-
+    function noVal() { return hoca ? 0 : ($('no').value.trim() === '' ? null : +$('no').value); }
     function setQty(n) {
       qty = Math.max(1, n);
       document.querySelectorAll('#qq button').forEach(b => b.classList.toggle('on', +b.dataset.q === qty));
@@ -1047,7 +1051,6 @@
     };
     $('ad').onkeydown = e => { if (e.key === 'Enter' && !$('save').disabled) $('save').click(); };
 
-    /* Optimistic Sipariş Kaydet */
     $('save').onclick = async () => {
       if ($('save').disabled) return;
       const payload = {
@@ -1064,7 +1067,6 @@
       const hhmm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
       const snap = JSON.stringify(S);
 
-      // Anında arayüzü güncelle
       if (m) { m.sold += payload.adet; m.kalan -= payload.adet; }
       S.orders.unshift({
         id: tempId,
@@ -1078,9 +1080,8 @@
         toplam: m ? m.fiyat * payload.adet : 0,
         odeme: payload.odeme,
       });
-      if (payload.no > 0) {
-        S.names[String(payload.no)] = payload.ad;
-      } else if (payload.ad && !(S.hocaNames || []).includes(payload.ad)) {
+      if (payload.no > 0) S.names[String(payload.no)] = payload.ad;
+      else if (payload.ad && !(S.hocaNames || []).includes(payload.ad)) {
         S.hocaNames = [...(S.hocaNames || []), payload.ad].sort();
       }
       saveCachedNames();
@@ -1108,7 +1109,6 @@
       }
     };
 
-    /* Optimistic Ödeme & Silme */
     $('q1').oninput = renderOrders;
     $('flt').onclick = e => {
       const b = e.target.closest('button');
@@ -1128,20 +1128,13 @@
         const id = t.dataset.t;
         const next = t.dataset.d === 'Ödendi' ? 'Ödenmedi' : 'Ödendi';
         const ord = S.orders.find(o => o.id === id);
-        if (ord) {
-          ord.odeme = next;
-          renderStats();
-          renderOrders();
-        }
+        if (ord) { ord.odeme = next; renderStats(); renderOrders(); }
         try {
           await api('/api/orders/' + encodeURIComponent(id) + '/paid', {
             method: 'PATCH',
             body: JSON.stringify({ durum: next }),
           });
-        } catch (err) {
-          await load();
-          fail(err);
-        }
+        } catch (err) { await load(); fail(err); }
       }
       if (x && confirm('Sipariş silinsin mi?')) {
         const id = x.dataset.x;
@@ -1154,10 +1147,7 @@
         }
         try {
           await api('/api/orders/' + encodeURIComponent(id), { method: 'DELETE' });
-        } catch (err) {
-          await load();
-          fail(err);
-        }
+        } catch (err) { await load(); fail(err); }
       }
     };
 
@@ -1244,7 +1234,6 @@
       }
     };
 
-    /* Hızlı Menü Ekleme */
     $('mform').onsubmit = async e => {
       e.preventDefault();
       const urun = $('mu').value.trim();
@@ -1252,20 +1241,13 @@
       const max = parseInt($('ms').value, 10);
       $('msave').disabled = true;
       try {
-        await api('/api/menu', {
-          method: 'POST',
-          body: JSON.stringify({ date: $('date').value, urun, fiyat, max }),
-        });
+        await api('/api/menu', { method: 'POST', body: JSON.stringify({ date: $('date').value, urun, fiyat, max }) });
         toast('Menüye eklendi');
-        $('mu').value = '';
-        $('mf').value = '';
-        $('ms').value = '';
+        $('mu').value = ''; $('mf').value = ''; $('ms').value = '';
         $('msave').disabled = false;
         await load();
         $('mu').focus();
-      } catch (err) {
-        fail(err);
-      }
+      } catch (err) { fail(err); }
     };
 
     $('recentPills').onclick = async e => {
@@ -1276,15 +1258,10 @@
       const item = candidates[+b.dataset.ri];
       if (!item) return;
       try {
-        await api('/api/menu', {
-          method: 'POST',
-          body: JSON.stringify({ date: $('date').value, urun: item.urun, fiyat: item.fiyat, max: item.max }),
-        });
+        await api('/api/menu', { method: 'POST', body: JSON.stringify({ date: $('date').value, urun: item.urun, fiyat: item.fiyat, max: item.max }) });
         toast(item.urun + ' eklendi');
         await load();
-      } catch (err) {
-        fail(err);
-      }
+      } catch (err) { fail(err); }
     };
 
     function parseBulkLines(raw) {
@@ -1300,9 +1277,7 @@
         const urun = parts.slice(0, parts.length - 2).join(' ').trim();
         const fiyat = parseFloat(parts[parts.length - 2].replace(',', '.'));
         const max = parseInt(parts[parts.length - 1], 10);
-        if (!urun || !(fiyat >= 0) || !(max > 0)) {
-          throw new Error('Geçersiz değer: "' + line + '"');
-        }
+        if (!urun || !(fiyat >= 0) || !(max > 0)) throw new Error('Geçersiz değer: "' + line + '"');
         items.push({ urun, fiyat, max });
       }
       return items;
@@ -1313,91 +1288,59 @@
       try {
         const items = parseBulkLines($('mbulk').value);
         if (!items.length) throw new Error('En az bir satır yazın.');
-        const res = await api('/api/menu/bulk', {
-          method: 'POST',
-          body: JSON.stringify({ date: $('date').value, items }),
-        });
+        const res = await api('/api/menu/bulk', { method: 'POST', body: JSON.stringify({ date: $('date').value, items }) });
         $('mbulk').value = '';
         $('mbulksave').disabled = false;
         toast(res.count + ' ürün eklendi');
         await load();
-      } catch (err) {
-        fail(err);
-      }
+      } catch (err) { fail(err); }
     };
 
     async function doCopy() {
       $('cp').disabled = true;
       try {
-        const res = await api('/api/menu/copy', {
-          method: 'POST',
-          body: JSON.stringify({ date: $('date').value }),
-        });
+        const res = await api('/api/menu/copy', { method: 'POST', body: JSON.stringify({ date: $('date').value }) });
         $('cp').disabled = false;
         toast(res.copiedFrom + ' menüsü yüklendi');
         await load();
-      } catch (err) {
-        fail(err);
-      }
+      } catch (err) { fail(err); }
     }
     $('cp').onclick = doCopy;
 
     $('ml').onclick = async e => {
       if (emptyActions(e)) return;
-      const p5 = e.target.closest('[data-plus5]');
-      const ed = e.target.closest('[data-ed]');
-      const dm = e.target.closest('[data-dm]');
+      const p5 = e.target.closest('[data-plus5]'), ed = e.target.closest('[data-ed]'), dm = e.target.closest('[data-dm]');
       try {
         if (p5) {
           const m = S.menu[+p5.dataset.plus5];
           m.max += 5; m.kalan += 5;
           render();
           toast(m.urun + ' stoku +5 artırıldı');
-          await api('/api/menu', {
-            method: 'POST',
-            body: JSON.stringify({ date: $('date').value, urun: m.urun, fiyat: m.fiyat, max: m.max }),
-          });
+          await api('/api/menu', { method: 'POST', body: JSON.stringify({ date: $('date').value, urun: m.urun, fiyat: m.fiyat, max: m.max }) });
         }
         if (ed) {
           const m = S.menu[+ed.dataset.ed];
-          $('mu').value = m.urun;
-          $('mf').value = m.fiyat;
-          $('ms').value = m.max;
-          $('mu').focus();
-          window.scrollTo(0, 0);
+          $('mu').value = m.urun; $('mf').value = m.fiyat; $('ms').value = m.max;
+          $('mu').focus(); window.scrollTo(0, 0);
         }
         if (dm) {
           const m = S.menu[+dm.dataset.dm];
           if (confirm(m.urun + ' menüden silinsin mi?')) {
-            await api('/api/menu?date=' + encodeURIComponent($('date').value) + '&urun=' + encodeURIComponent(m.urun), {
-              method: 'DELETE',
-            });
+            await api('/api/menu?date=' + encodeURIComponent($('date').value) + '&urun=' + encodeURIComponent(m.urun), { method: 'DELETE' });
             await load();
           }
         }
-      } catch (err) {
-        await load();
-        fail(err);
-      }
+      } catch (err) { await load(); fail(err); }
     };
 
-    /* Ödenmemişler */
     async function loadDebts() {
-      try {
-        const res = await api('/api/debts');
-        D = res.debts || [];
-        renderDebts();
-      } catch (e) {
-        fail(e);
-      }
+      try { const res = await api('/api/debts'); D = res.debts || []; renderDebts(); }
+      catch (e) { fail(e); }
     }
 
     function renderDebts() {
       const q = $('q2').value.toLowerCase(), g = {};
-      D.forEach(o => {
-        const k = o.no === 0 ? '0|' + o.ad : o.no;
-        (g[k] = g[k] || { no: o.no, ad: o.ad, l: [] }).l.push(o);
-      });
+      D.forEach(o => { const k = o.no === 0 ? '0|' + o.ad : o.no; (g[k] = g[k] || { no: o.no, ad: o.ad, l: [] }).l.push(o); });
       const ks = Object.keys(g).filter(k => !q || (nm(g[k].no) + ' ' + g[k].ad).toLowerCase().includes(q));
       $('dl').innerHTML = ks.map(k => {
         const p = g[k], t = p.l.reduce((a, o) => a + o.toplam, 0);
@@ -1421,25 +1364,17 @@
       renderDebts();
       toast('Güncellendi');
       try {
-        await api('/api/orders/paid-many', {
-          method: 'POST',
-          body: JSON.stringify({ ids: Array.from(ids), durum: 'Ödendi' }),
-        });
+        await api('/api/orders/paid-many', { method: 'POST', body: JSON.stringify({ ids: Array.from(ids), durum: 'Ödendi' }) });
         await load();
-      } catch (err) {
-        await loadDebts();
-        fail(err);
-      }
+      } catch (err) { await loadDebts(); fail(err); }
     };
 
-    /* Rapor */
     document.querySelectorAll('[data-r]').forEach(b => b.onclick = () => {
       const t = new Date(), k = b.dataset.r;
       let f = new Date();
       if (k === 'w') f.setDate(t.getDate() - ((t.getDay() + 6) % 7));
       if (k === 'm') f = new Date(t.getFullYear(), t.getMonth(), 1);
-      $('rf').value = iso(f);
-      $('rt').value = iso(t);
+      $('rf').value = iso(f); $('rt').value = iso(t);
     });
 
     $('rb').onclick = async () => {
@@ -1464,10 +1399,7 @@
               </tbody>
             </table>
           </div>`;
-      } catch (err) {
-        $('rr').innerHTML = '';
-        fail(err);
-      }
+      } catch (err) { $('rr').innerHTML = ''; fail(err); }
     };
 
     $('rx').onclick = () => {
